@@ -7,6 +7,7 @@ import functools
 from collections.abc import Callable, Iterable
 from phonybox.drivers.pn532 import Card, PN532, NFCError
 from .message import Message, ControlMessage, NFCMessage
+from typing import Literal
 
 
 type ControlDefinition = tuple[str, Literal["button", "led", "irq"], int]
@@ -30,7 +31,7 @@ class Hardware:
             irq_pin = None
             for (name, kind, pin) in controls:
                 if kind == "button":                    
-                    self.controls[name] = Button(pin)
+                    self.controls[name] = Button(pin, bounce_time=0.05)
                 elif kind == "led":
                     self.controls[name] = LED(pin)
                 elif kind == "irq":
