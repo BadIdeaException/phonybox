@@ -17,7 +17,7 @@ class Controller:
     STATUS_REPEAT_TRACK = { "repeat_track": 1, "repeat_playlist": 0 }
 
 
-    def __init__(self, incoming: asyncio.Queue[Message], outgoing: asyncio.Queue[Message]):
+    def __init__(self, *, incoming: asyncio.Queue[Message], outgoing: asyncio.Queue[Message]):
         self.current_player = None
         self.incoming = incoming
         self.outgoing = outgoing

@@ -15,7 +15,7 @@ def controller():
     """
     outgoing = asyncio.Queue()
     incoming = asyncio.Queue()
-    controller = Controller(outgoing, incoming)
+    controller = Controller(outgoing=outgoing, incoming=incoming)
 
     factory1 = Mock()
     factory1.wants.return_value = False
