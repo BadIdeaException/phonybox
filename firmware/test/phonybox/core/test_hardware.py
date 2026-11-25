@@ -1,44 +1,12 @@
 from phonybox.core.hardware import Hardware
 from phonybox.core.message import StatusMessage
 from phonybox.drivers.pn532 import Card
-from gpiozero import Button, LED, GPIODevice
+from gpiozero import Button, LED
 import asyncio
 import contextlib
 import pytest
 import pytest_asyncio
-import time
-from unittest.mock import Mock, patch
-
-
-class MockPN532:    
-    def __init__(self, irq_pin, *, forced_timeout=0.1, **kwargs):
-        self.irq = GPIODevice(irq_pin)
-        if forced_timeout is not None:
-            self.forced_timeout = forced_timeout
-        self._card = None
-
-
-    def present_card(self, card: Card) -> None:
-        self._card = card
-
-
-    def remove_card(self):
-        self._card = None
-    
-
-    def wait_for_card(self, timeout=1):
-        t0 = time.monotonic()
-        while time.monotonic() < t0 + (self.forced_timeout if self.forced_timeout is not None else timeout):
-            if self._card is not None:                
-                return bytes.fromhex(self._card.uid)
-
-
-    def read_card(self, uid):
-        return self._card
-
-
-    def close(self):
-        self.irq.close()
+from mocks.pn532 import MockPN532
 
 
 CONTROL_DEFINITION = [
