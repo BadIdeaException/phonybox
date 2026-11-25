@@ -32,6 +32,7 @@ class PN532:
             self.irq = None
         self.pn532 = PN532_SPI(self._spi, self._cs)
         self.pn532.SAM_configuration()
+        self._last_seen_card = None
 
 
     def get_card_characteristics(self, uid: bytes):
@@ -88,8 +89,12 @@ class PN532:
                 uid = self.pn532.get_passive_target()
             else:
                 uid = self.pn532.read_passive_target(timeout=timeout)
-            if uid is not None:
+            if uid is None:
+                self._last_seen_card = None
+            elif self._last_seen_card != uid:
                 break
+
+        self._last_seen_card = uid
         return uid
 
 
@@ -112,44 +117,6 @@ class PN532:
             raise NFCError(f"Unsupported card type for SAK {sak}")
 
         return Card(uid.hex(), ndef)
-
-
-    # def read_card_mifare(self, uid):
-    #     def authenticate(sector):
-    #         """
-    #         Authenticate for the sector
-    #         """
-    #         first_block = MifareClassic.BLOCKS_PER_SECTOR * sector
-    #         key = MifareClassic.MAD_KEY_A if sector == 0 else MifareClassic.NDEF_KEY_A
-    #         if not self.pn532.mifare_classic_authenticate_block(uid, first_block, MIFARE_CMD_AUTH_A, key):
-    #             raise AuthenticationError(sector, uid)
-
-    #     def read_block(block):
-    #         data = self.pn532.mifare_classic_read_block(block)
-    #         if data is None:
-    #             raise RuntimeError(f"Failed to read block {block}")
-    #         if len(data) != MifareClassic.BLOCK_SIZE:
-    #             raise RuntimeError(f"Unexpected block length: {len(data)}")
-
-    #         return bytes(data)
-
-    #     blocks = bytearray()
-    #     for sector in range(MifareClassic.SECTORS_PER_CARD):
-    #         data = bytearray()
-    #         try:
-    #             authenticate(sector)
-    #             for block in range(MifareClassic.BLOCKS_PER_SECTOR):
-    #                 data.extend(read_block(MifareClassic.BLOCKS_PER_SECTOR * sector + block))
-    #         except AuthenticationError as e:
-    #             if sector == 0:
-    #                 raise # Don't zero MAD sector
-    #             logger.debug(f"{e}. Zeroing sector.")
-    #             data = bytes(MifareClassic.BLOCKS_PER_SECTOR * MifareClassic.BLOCK_SIZE)
-
-    #         blocks.extend(data)
-
-    #     logger.debug(f"Read card {uid.hex()} with contents {blocks[0:32]}...") # only put the first 32 bytes in the output
-    #     return MifareClassic(uid, bytes(blocks))
 
 
     def close(self):
