@@ -124,4 +124,24 @@ class TestController:
 
 
     async def test_card_none_want(self, controller, mocker):
-        pass
+        uri = "mock_player_uri"
+
+        factory1, factory2 = controller.factories
+        factory2.wants.return_value = False
+
+        task = asyncio.create_task(controller.run())
+        current_player = controller.current_player
+        try:
+            controller.incoming.put_nowait(NFCMessage(uri))
+            await asyncio.sleep(0)
+            for factory in controller.factories:
+                factory.wants.assert_called_once_with(uri)
+
+            factory1.assert_not_called()
+            factory2.assert_not_called()            
+            # Previously active player should not be changed
+            assert controller.current_player is current_player
+        finally:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task

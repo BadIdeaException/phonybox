@@ -63,7 +63,13 @@ class Controller:
             event = await self.incoming.get()
             if event.type == "nfc_tag":
                 uri = event.payload                
-                player_factory = next(player for player in self.factories if player.wants(uri))
+                try:
+                    player_factory = next(player for player in self.factories if player.wants(uri))
+                except StopIteration:
+                    # There is no known player for this. 
+                    # TODO: Show error status
+                    continue
+
                 self.current_player = player_factory()
                 await self.current_player.play(uri)
             if self.current_player is None:
