@@ -15,8 +15,8 @@ class ControlMessage:
 @dataclass
 class NFCMessage:
     type: Literal["nfc_tag"]
-    payload: Card
-    def __init__(self, payload: Card):
+    payload: str
+    def __init__(self, payload: str):
         self.type = "nfc_tag"
         self.payload = payload
 

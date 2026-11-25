@@ -102,7 +102,8 @@ class TestHardware:
 
 
     async def test_emits_events_on_card(self, hw):
-        card = Card("01020304050607", object())
+        uri = "uri"
+        card = Card("01020304050607", uri)
         with hw:
             run_task = asyncio.create_task(hw.run(polling_timeout=0.1))
             hw.pn532.present_card(card)
@@ -110,8 +111,7 @@ class TestHardware:
             try:
                 event = await asyncio.wait_for(hw.outgoing.get(), timeout=0.1)
                 assert event.type == "nfc_tag"
-                assert isinstance(event.payload, Card)
-                assert event.payload == card
+                assert event.payload == uri
             finally:
                 hw.pn532.remove_card()
                 run_task.cancel()
