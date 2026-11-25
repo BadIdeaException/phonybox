@@ -22,7 +22,7 @@ class Handler:
 
 @pytest.fixture
 def spotify():
-    return Spotify("127.0.0.1", 10000)
+    return Spotify()
 
 
 class TestSpotify:
@@ -40,7 +40,7 @@ class TestSpotify:
             "command": spotify_command
         }])
 
-        async with websockets.serve(handler.handle, host="127.0.0.1", port=spotify.port):
+        async with websockets.serve(handler.handle, host=spotify.host, port=spotify.port):
             method = getattr(spotify, command)
             await method()
             

@@ -13,7 +13,10 @@ class Spotify(Player):
     URL_SCHEME = re.compile(r"^https?://open\.spotify\.com/(?P<type>track|playlist)/(?P<id>\w+)")
     URI_SCHEME = re.compile(r"^spotify:(?P<type>track|playlist):(?P<id>\w+)$")
 
-    def __init__(self, host: str, port: int) -> None:
+    HOST = "127.0.0.1"
+    PORT = 10000
+
+    def __init__(self, host: str = HOST, port: int = PORT) -> None:
         self.host = host
         self.port = port
         self._websocket = None
