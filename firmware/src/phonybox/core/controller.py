@@ -1,7 +1,9 @@
 from phonybox.players.player import Player, PlayerFactory
-from .message import Message, StatusMessage
+from .message import Message, StatusMessage, ErrorMessage
 import asyncio
 
+
+ERROR_DEFAULTS = { "on_time": 0.5, "off_time": 0.5 }
 
 class Controller:    
     current_player: Player | None
@@ -15,6 +17,12 @@ class Controller:
     STATUS_REPEAT_NONE = { "repeat_track": 0, "repeat_playlist": 0 }
     STATUS_REPEAT_PLAYLIST = { "repeat_track": 0, "repeat_playlist": 1 }
     STATUS_REPEAT_TRACK = { "repeat_track": 1, "repeat_playlist": 0 }
+
+    
+    ERROR_UNKNOWN = { "n": 5, **ERROR_DEFAULTS }
+    ERROR_BAD_NFC_READ = { "n": 3, **ERROR_DEFAULTS }
+    ERROR_UNKNOWN_PLAYER = { "n": 4, **ERROR_DEFAULTS }
+    ERROR_NO_INTERNET = { "n": 3, "on_time": 0.75, "off_time": 0.25 }
 
 
     def __init__(self, *, incoming: asyncio.Queue[Message], outgoing: asyncio.Queue[Message]):
@@ -67,7 +75,7 @@ class Controller:
                     player_factory = next(player for player in self.factories if player.wants(uri))
                 except StopIteration:
                     # There is no known player for this. 
-                    # TODO: Show error status
+                    self.outgoing.put_nowait(ErrorMessage(Controller.ERROR_UNKNOWN_PLAYER))
                     continue
 
                 self.current_player = player_factory()

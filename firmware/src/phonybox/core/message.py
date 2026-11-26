@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Literal, Any
 from dataclasses import dataclass
 from phonybox.drivers.pn532.card import Card
 
@@ -28,4 +28,13 @@ class StatusMessage:
         self.type = "status"
         self.payload = payload
 
-type Message = ControlMessage | NFCMessage | StatusMessage
+@dataclass
+class ErrorMessage:
+    type: Literal["error"]
+    payload: dict[str, Any]
+    def __init__(self, payload: dict[str, Any]):
+        self.type = "error"
+        self.payload = payload
+
+
+type Message = ControlMessage | NFCMessage | StatusMessage | ErrorMessage

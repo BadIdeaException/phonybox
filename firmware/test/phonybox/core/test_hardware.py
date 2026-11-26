@@ -1,5 +1,5 @@
 from phonybox.core.hardware import Hardware
-from phonybox.core.message import StatusMessage
+from phonybox.core.message import StatusMessage, ErrorMessage
 from phonybox.drivers.pn532 import Card
 from gpiozero import Button, LED
 import asyncio
@@ -7,6 +7,7 @@ import contextlib
 import pytest
 import pytest_asyncio
 from mocks.pn532 import MockPN532
+from unittest.mock import ANY
 
 
 CONTROL_DEFINITION = [
@@ -120,3 +121,35 @@ class TestHardware:
                 with contextlib.suppress(asyncio.CancelledError):
                     await run_task
 
+
+    async def test_consumes_errors(self, hw, mocker):
+        with hw:
+            led1 = hw.controls["led1_control"]
+            led2 = hw.controls["led2_control"]
+            blink1 = mocker.patch.object(led1, "blink")
+            blink2 = mocker.patch.object(led2, "blink")
+            led1.on()
+            led2.off()
+            run_task = asyncio.create_task(hw.run(polling_timeout=0.01))
+            
+            try:
+                pattern = { 
+                    "n": 5, 
+                    "on_time": 0.5,
+                    "off_time": 0.5
+                }
+                hw.incoming.put_nowait(ErrorMessage(pattern))
+                async with asyncio.timeout(0.1):
+                    while not (blink1.called and blink2.called):
+                        await asyncio.sleep(0.001)
+
+                blink1.assert_called_once_with(n=pattern["n"], on_time=pattern["on_time"], off_time=pattern["off_time"], background=ANY)
+                blink2.assert_called_once_with(n=pattern["n"], on_time=pattern["on_time"], off_time=pattern["off_time"], background=ANY)
+                
+                # Check original values were restored
+                assert led1.value == 1
+                assert led2.value == 0
+            finally:
+                run_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await run_task

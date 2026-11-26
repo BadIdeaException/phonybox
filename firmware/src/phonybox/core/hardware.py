@@ -55,7 +55,7 @@ class Hardware:
         async def watch_nfc():
             while True:
                 uid = await asyncio.to_thread(self.pn532.wait_for_card, timeout=polling_timeout)
-                if uid is not None:
+                if uid is not None:                    
                     card = await asyncio.to_thread(self.pn532.read_card, uid)
                     await self.outgoing.put(NFCMessage(card.ndef))
 
@@ -65,7 +65,16 @@ class Hardware:
                 if event.type == "status":
                     for control_name, value in event.payload.items():
                         self.controls[control_name].value = value
+                elif event.type == "error":
+                    def blink(led, pattern):
+                        status = led.value
+                        led.blink(background=False, **pattern)
+                        led.value = status
 
+                    async with asyncio.TaskGroup() as tg:
+                        for led in [ control for control in self.controls.values() if isinstance(control, LED) ]:
+                            tg.create_task(asyncio.to_thread(blink, led, event.payload))                        
+                            
 
         async with asyncio.TaskGroup() as tg:
             for name, control in self.controls.items():

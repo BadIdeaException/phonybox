@@ -1,5 +1,5 @@
 from phonybox.core.controller import Controller
-from phonybox.core.message import ControlMessage, NFCMessage, StatusMessage
+from phonybox.core.message import ControlMessage, ErrorMessage, NFCMessage, StatusMessage
 from phonybox.players.player import Player
 from unittest.mock import Mock, MagicMock, AsyncMock
 import contextlib
@@ -141,6 +141,10 @@ class TestController:
             factory2.assert_not_called()            
             # Previously active player should not be changed
             assert controller.current_player is current_player
+
+            error = controller.outgoing.get_nowait()
+            assert isinstance(error, ErrorMessage)
+            assert error.payload == Controller.ERROR_UNKNOWN_PLAYER
         finally:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
