@@ -70,28 +70,29 @@ class Controller:
     async def run(self) -> None:
         while True:
             event = await self.incoming.get()
-            if event.type == "error":
-                match event.payload:
-                    case NFCError(): 
-                        pattern = Controller.ERROR_BAD_NFC_READ
-                    case _: 
-                        pattern = Controller.ERROR_UNKNOWN
-                
-                self.outgoing.put_nowait(ErrorStatus(pattern))
-                continue
-            if event.type == "nfc_tag":
-                uri = event.payload                
-                try:
-                    player_factory = next(player for player in self.factories if player.wants(uri))
-                except StopIteration:
-                    # There is no known player for this. 
-                    self.outgoing.put_nowait(ErrorStatus(Controller.ERROR_UNKNOWN_PLAYER))
-                    continue
+            match event.type:
+                case "error":
+                    match event.payload:
+                        case NFCError(): 
+                            pattern = Controller.ERROR_BAD_NFC_READ
+                        case _: 
+                            pattern = Controller.ERROR_UNKNOWN
+                    
+                    self.outgoing.put_nowait(ErrorStatus(pattern))                    
 
-                self.current_player = player_factory()
-                await self.current_player.play(uri)
-            if self.current_player is None:
-                continue
+                case "nfc_tag":
+                    uri = event.payload  
+                    try:
+                        player_factory = next(player for player in self.factories if player.wants(uri))
+                    except StopIteration:
+                        # There is no known player for this. 
+                        self.outgoing.put_nowait(ErrorStatus(Controller.ERROR_UNKNOWN_PLAYER))
+                        continue
 
-            if event.type == "control":
-                await getattr(self, f"on_{event.payload}")()
+                    self.current_player = player_factory()
+                    if self.current_player is not None:
+                        await self.current_player.play(uri)
+
+                case "control":
+                    if self.current_player is not None: 
+                        await getattr(self, f"on_{event.payload}")()
