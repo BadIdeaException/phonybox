@@ -6,7 +6,7 @@ import threading
 import functools
 from collections.abc import Callable, Iterable
 from phonybox.drivers.pn532 import Card, PN532, NFCError
-from .message import Message, ControlMessage, NFCMessage
+from .message import Event, ControlEvent, NFCEvent, ErrorEvent, Status
 from typing import Literal
 
 
@@ -19,11 +19,11 @@ class Hardware:
     controls: dict[str, Control]
 
     # Message channels
-    outgoing: asyncio.Queue[Message]
-    incoming: asyncio.Queue[Message]
+    outgoing: asyncio.Queue[Event]
+    incoming: asyncio.Queue[Status]
 
 
-    def __init__(self, controls: Iterable[ControlDefinition], *, outgoing: asyncio.Queue[Message], incoming: asyncio.Queue[Message]):
+    def __init__(self, controls: Iterable[ControlDefinition], *, outgoing: asyncio.Queue[Event], incoming: asyncio.Queue[Status]):
         self.controls = {}
         self.incoming = incoming
         self.outgoing = outgoing
@@ -50,22 +50,22 @@ class Hardware:
             while True:
                 await asyncio.to_thread(button.wait_for_press, timeout=polling_timeout)
                 if button.is_pressed:
-                    await self.outgoing.put(ControlMessage(name))
+                    await self.outgoing.put(ControlEvent(name))
 
         async def watch_nfc():
             while True:
                 uid = await asyncio.to_thread(self.pn532.wait_for_card, timeout=polling_timeout)
                 if uid is not None:                    
                     card = await asyncio.to_thread(self.pn532.read_card, uid)
-                    await self.outgoing.put(NFCMessage(card.ndef))
+                    await self.outgoing.put(NFCEvent(card.ndef))
 
         async def watch_incoming():
             while True:
-                event = await self.incoming.get()
-                if event.type == "status":
-                    for control_name, value in event.payload.items():
+                message = await self.incoming.get()
+                if message.type == "status":
+                    for control_name, value in message.payload.items():
                         self.controls[control_name].value = value
-                elif event.type == "error":
+                elif message.type == "error":
                     def blink(led, pattern):
                         status = led.value
                         led.blink(background=False, **pattern)
@@ -73,7 +73,7 @@ class Hardware:
 
                     async with asyncio.TaskGroup() as tg:
                         for led in [ control for control in self.controls.values() if isinstance(control, LED) ]:
-                            tg.create_task(asyncio.to_thread(blink, led, event.payload))                        
+                            tg.create_task(asyncio.to_thread(blink, led, message.payload))
                             
 
         async with asyncio.TaskGroup() as tg:

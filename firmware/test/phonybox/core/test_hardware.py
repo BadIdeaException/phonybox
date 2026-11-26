@@ -1,5 +1,5 @@
 from phonybox.core.hardware import Hardware
-from phonybox.core.message import StatusMessage, ErrorMessage
+from phonybox.core.message import NormalStatus, ErrorStatus
 from phonybox.drivers.pn532 import Card
 from gpiozero import Button, LED
 import asyncio
@@ -113,7 +113,7 @@ class TestHardware:
             try:
                 for control_name, value in status.items():
                     hw.controls[control_name].value = int(not value)
-                    hw.incoming.put_nowait(StatusMessage(status))
+                    hw.incoming.put_nowait(NormalStatus(status))
                     await asyncio.sleep(0.01)
                     assert hw.controls[control_name].value == value
             finally:
@@ -138,7 +138,7 @@ class TestHardware:
                     "on_time": 0.5,
                     "off_time": 0.5
                 }
-                hw.incoming.put_nowait(ErrorMessage(pattern))
+                hw.incoming.put_nowait(ErrorStatus(pattern))
                 async with asyncio.timeout(0.1):
                     while not (blink1.called and blink2.called):
                         await asyncio.sleep(0.001)

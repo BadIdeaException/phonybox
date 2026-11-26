@@ -1,5 +1,5 @@
 from phonybox.players.player import Player, PlayerFactory
-from .message import Message, StatusMessage, ErrorMessage
+from .message import Event, Status, NormalStatus, ErrorStatus
 import asyncio
 
 
@@ -8,8 +8,8 @@ ERROR_DEFAULTS = { "on_time": 0.5, "off_time": 0.5 }
 class Controller:    
     current_player: Player | None
     factories: list[PlayerFactory]
-    incoming: asyncio.Queue[Message]
-    outgoing: asyncio.Queue[Message]
+    incoming: asyncio.Queue[Event]
+    outgoing: asyncio.Queue[Status]
 
     
     STATUS_SHUFFLE_ON = { "shuffle": 1 }
@@ -25,7 +25,7 @@ class Controller:
     ERROR_NO_INTERNET = { "n": 3, "on_time": 0.75, "off_time": 0.25 }
 
 
-    def __init__(self, *, incoming: asyncio.Queue[Message], outgoing: asyncio.Queue[Message]):
+    def __init__(self, *, incoming: asyncio.Queue[Event], outgoing: asyncio.Queue[Status]):
         self.current_player = None
         self.incoming = incoming
         self.outgoing = outgoing
@@ -55,7 +55,7 @@ class Controller:
         shuffle = await self.current_player.shuffle()
         shuffle = await self.current_player.shuffle(not shuffle)
         status = getattr(Controller, f"STATUS_SHUFFLE_{"ON" if shuffle else "OFF"}")
-        self.outgoing.put_nowait(StatusMessage(status))
+        self.outgoing.put_nowait(NormalStatus(status))
 
 
     async def on_repeat(self) -> None:
@@ -63,7 +63,7 @@ class Controller:
         repeat = await self.current_player.repeat()
         repeat = await self.current_player.repeat(Player.RepeatType((repeat + 1) % 3))
         status = getattr(Controller, f"STATUS_REPEAT_{repeat.name.upper()}")
-        self.outgoing.put_nowait(StatusMessage(status))
+        self.outgoing.put_nowait(NormalStatus(status))
 
 
     async def run(self) -> None:
@@ -75,7 +75,7 @@ class Controller:
                     player_factory = next(player for player in self.factories if player.wants(uri))
                 except StopIteration:
                     # There is no known player for this. 
-                    self.outgoing.put_nowait(ErrorMessage(Controller.ERROR_UNKNOWN_PLAYER))
+                    self.outgoing.put_nowait(ErrorStatus(Controller.ERROR_UNKNOWN_PLAYER))
                     continue
 
                 self.current_player = player_factory()

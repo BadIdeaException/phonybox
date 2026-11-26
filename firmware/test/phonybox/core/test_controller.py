@@ -1,5 +1,5 @@
 from phonybox.core.controller import Controller
-from phonybox.core.message import ControlMessage, ErrorMessage, NFCMessage, StatusMessage
+from phonybox.core.message import ControlEvent, NFCEvent, NormalStatus, ErrorStatus
 from phonybox.players.player import Player
 from unittest.mock import Mock, MagicMock, AsyncMock
 import contextlib
@@ -38,7 +38,7 @@ class TestController:
 
         task = asyncio.create_task(controller.run())
         try:
-            controller.incoming.put_nowait(ControlMessage(event_name))
+            controller.incoming.put_nowait(ControlEvent(event_name))
             await asyncio.sleep(0)
             spy.assert_awaited_once()
         finally:
@@ -54,7 +54,7 @@ class TestController:
 
         task = asyncio.create_task(controller.run())
         try:
-            controller.incoming.put_nowait(ControlMessage("shuffle"))
+            controller.incoming.put_nowait(ControlEvent("shuffle"))
             await asyncio.sleep(0)
             new_shuffle = not current_shuffle
             player_shuffle.assert_awaited_with(new_shuffle)
@@ -79,7 +79,7 @@ class TestController:
 
         task = asyncio.create_task(controller.run())
         try:
-            controller.incoming.put_nowait(ControlMessage("repeat"))
+            controller.incoming.put_nowait(ControlEvent("repeat"))
             await asyncio.sleep(0)
             player_repeat.assert_awaited_with(next_repeat)
 
@@ -107,7 +107,7 @@ class TestController:
 
         task = asyncio.create_task(controller.run())
         try:
-            controller.incoming.put_nowait(NFCMessage(uri))
+            controller.incoming.put_nowait(NFCEvent(uri))
             await asyncio.sleep(0)
             assert controller.current_player is expected_player
             for factory in controller.factories:
@@ -132,7 +132,7 @@ class TestController:
         task = asyncio.create_task(controller.run())
         current_player = controller.current_player
         try:
-            controller.incoming.put_nowait(NFCMessage(uri))
+            controller.incoming.put_nowait(NFCEvent(uri))
             await asyncio.sleep(0)
             for factory in controller.factories:
                 factory.wants.assert_called_once_with(uri)
@@ -143,7 +143,7 @@ class TestController:
             assert controller.current_player is current_player
 
             error = controller.outgoing.get_nowait()
-            assert isinstance(error, ErrorMessage)
+            assert isinstance(error, ErrorStatus)
             assert error.payload == Controller.ERROR_UNKNOWN_PLAYER
         finally:
             task.cancel()

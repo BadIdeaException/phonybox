@@ -4,7 +4,7 @@ from phonybox.drivers.pn532.card import Card
 
 
 @dataclass
-class ControlMessage:
+class ControlEvent:
     type: Literal["control"]
     payload: str
     def __init__(self, payload: str):
@@ -13,7 +13,7 @@ class ControlMessage:
 
 
 @dataclass
-class NFCMessage:
+class NFCEvent:
     type: Literal["nfc_tag"]
     payload: str
     def __init__(self, payload: str):
@@ -21,7 +21,16 @@ class NFCMessage:
         self.payload = payload
 
 @dataclass
-class StatusMessage:
+class ErrorEvent:
+    type: Literal["error"]
+    payload: RuntimeError
+    def __init__(self, payload: RuntimeError):
+        self.type = "error"
+        self.payload = payload
+
+
+@dataclass
+class NormalStatus:
     type: Literal["status"]
     payload: dict[str, int]
     def __init__(self, payload: dict[str, int]):
@@ -29,7 +38,7 @@ class StatusMessage:
         self.payload = payload
 
 @dataclass
-class ErrorMessage:
+class ErrorStatus:
     type: Literal["error"]
     payload: dict[str, Any]
     def __init__(self, payload: dict[str, Any]):
@@ -37,4 +46,5 @@ class ErrorMessage:
         self.payload = payload
 
 
-type Message = ControlMessage | NFCMessage | StatusMessage | ErrorMessage
+type Event = ControlEvent | NFCEvent | ErrorEvent 
+type Status = NormalStatus | ErrorStatus
