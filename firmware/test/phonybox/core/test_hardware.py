@@ -1,6 +1,6 @@
 from phonybox.core.hardware import Hardware
 from phonybox.core.message import NormalStatus, ErrorStatus
-from phonybox.drivers.pn532 import Card
+from phonybox.drivers.pn532 import Card, NFCError
 from gpiozero import Button, LED
 import asyncio
 import contextlib
@@ -81,6 +81,26 @@ class TestHardware:
                 event = await asyncio.wait_for(hw.outgoing.get(), timeout=0.1)
                 assert event.type == "nfc_tag"
                 assert event.payload == uri
+            finally:
+                hw.pn532.remove_card()
+                run_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await run_task
+
+
+    async def test_emits_events_on_failed_read(self, hw, mocker):
+        uri = "uri"
+        card = Card("01020304050607", uri)
+        mocker.patch.object(hw.pn532, "wait_for_card", side_effect=NFCError)
+
+        with hw:
+            run_task = asyncio.create_task(hw.run(polling_timeout=0.1))
+            hw.pn532.present_card(card)
+
+            try:
+                event = await asyncio.wait_for(hw.outgoing.get(), timeout=0.1)
+                assert event.type == "error"
+                assert isinstance(event.payload, NFCError)
             finally:
                 hw.pn532.remove_card()
                 run_task.cancel()

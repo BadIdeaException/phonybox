@@ -54,10 +54,13 @@ class Hardware:
 
         async def watch_nfc():
             while True:
-                uid = await asyncio.to_thread(self.pn532.wait_for_card, timeout=polling_timeout)
-                if uid is not None:                    
-                    card = await asyncio.to_thread(self.pn532.read_card, uid)
-                    await self.outgoing.put(NFCEvent(card.ndef))
+                try:
+                    uid = await asyncio.to_thread(self.pn532.wait_for_card, timeout=polling_timeout)
+                    if uid is not None:                    
+                        card = await asyncio.to_thread(self.pn532.read_card, uid)                        
+                        await self.outgoing.put(NFCEvent(card.ndef))
+                except NFCError as e:
+                    self.outgoing.put_nowait(ErrorEvent(e))
 
         async def watch_incoming():
             while True:
