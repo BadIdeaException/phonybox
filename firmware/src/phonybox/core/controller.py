@@ -1,3 +1,4 @@
+from phonybox.drivers.pn532.errors import NFCError
 from phonybox.players.player import Player, PlayerFactory
 from .message import Event, Status, NormalStatus, ErrorStatus
 import asyncio
@@ -69,6 +70,15 @@ class Controller:
     async def run(self) -> None:
         while True:
             event = await self.incoming.get()
+            if event.type == "error":
+                match event.payload:
+                    case NFCError(): 
+                        pattern = Controller.ERROR_BAD_NFC_READ
+                    case _: 
+                        pattern = Controller.ERROR_UNKNOWN
+                
+                self.outgoing.put_nowait(ErrorStatus(pattern))
+                continue
             if event.type == "nfc_tag":
                 uri = event.payload                
                 try:

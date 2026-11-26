@@ -1,6 +1,7 @@
 from phonybox.core.controller import Controller
-from phonybox.core.message import ControlEvent, NFCEvent, NormalStatus, ErrorStatus
+from phonybox.core.message import ControlEvent, NFCEvent, ErrorEvent, NormalStatus, ErrorStatus
 from phonybox.players.player import Player
+from phonybox.drivers.pn532 import NFCError
 from unittest.mock import Mock, MagicMock, AsyncMock
 import contextlib
 import asyncio
@@ -145,6 +146,28 @@ class TestController:
             error = controller.outgoing.get_nowait()
             assert isinstance(error, ErrorStatus)
             assert error.payload == Controller.ERROR_UNKNOWN_PLAYER
+        finally:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
+
+
+    @pytest.mark.parametrize(("error", "expected_pattern"), [
+        pytest.param(NFCError(), Controller.ERROR_BAD_NFC_READ, id="bad NFC read"),
+        pytest.param(RuntimeError(), Controller.ERROR_UNKNOWN, id="unknown error")
+    ])
+    async def test_forward_errors(self, controller, error, expected_pattern):
+        task = asyncio.create_task(controller.run())
+        current_player = controller.current_player
+        try:
+            controller.incoming.put_nowait(ErrorEvent(error))
+            await asyncio.sleep(0)
+
+            assert controller.current_player is current_player
+
+            error = controller.outgoing.get_nowait()
+            assert isinstance(error, ErrorStatus)
+            assert error.payload == expected_pattern
         finally:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
