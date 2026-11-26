@@ -50,7 +50,7 @@ class Hardware:
             while True:
                 await asyncio.to_thread(button.wait_for_press, timeout=polling_timeout)
                 if button.is_pressed:
-                    await self.outgoing.put(ControlEvent(name))
+                    self.outgoing.put_nowait(ControlEvent(name))
 
         async def watch_nfc():
             while True:
@@ -58,7 +58,7 @@ class Hardware:
                     uid = await asyncio.to_thread(self.pn532.wait_for_card, timeout=polling_timeout)
                     if uid is not None:                    
                         card = await asyncio.to_thread(self.pn532.read_card, uid)                        
-                        await self.outgoing.put(NFCEvent(card.ndef))
+                        self.outgoing.put_nowait(NFCEvent(card.ndef))
                 except NFCError as e:
                     self.outgoing.put_nowait(ErrorEvent(e))
 
