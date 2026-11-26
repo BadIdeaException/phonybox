@@ -4,6 +4,7 @@ from phonybox.drivers.pn532 import Card, NFCError
 from gpiozero import Button, LED
 import asyncio
 import contextlib
+import threading
 import pytest
 import pytest_asyncio
 from mocks.pn532 import MockPN532
@@ -143,11 +144,15 @@ class TestHardware:
 
 
     async def test_consumes_errors(self, hw, mocker):
+        both_blinked = threading.Barrier(2, timeout=0.1)
+        def wait_until_both_blinked(**kwargs):
+            both_blinked.wait()
+
         with hw:
             led1 = hw.controls["led1_control"]
             led2 = hw.controls["led2_control"]
-            blink1 = mocker.patch.object(led1, "blink")
-            blink2 = mocker.patch.object(led2, "blink")
+            blink1 = mocker.patch.object(led1, "blink", side_effect=wait_until_both_blinked)
+            blink2 = mocker.patch.object(led2, "blink", side_effect=wait_until_both_blinked)
             led1.on()
             led2.off()
             run_task = asyncio.create_task(hw.run(polling_timeout=0.01))
