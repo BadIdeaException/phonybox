@@ -1,0 +1,38 @@
+# Buttons
+btn_play_pause:
+  pin: 13
+  kind: button
+
+btn_next:
+  pin: 6
+  kind: button
+
+btn_prev:
+  pin: 19
+  kind: button
+
+btn_shuffle:
+  pin: 26
+  kind: button
+
+btn_repeat:
+  pin: 5
+  kind: button
+
+# LEDs
+led_shuffle: 
+  pin: 16
+  kind: led
+
+led_repeat_track: 
+  pin: 20
+  kind: led
+
+led_repeat_playlist: 
+  pin: 21
+  kind: led
+
+# NFC reader
+irq_nfc: 
+  pin: 25
+  kind: irq

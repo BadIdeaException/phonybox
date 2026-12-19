@@ -89,6 +89,8 @@ Vagrant.configure("2") do |config|
     mkdir -p /usr/local/lib/soloist
     curl -L https://soloist-builds.spotifycdn.com/soloist_release_x86_64.tar.gz | tar xz -C /usr/local/lib/soloist && ln -s /usr/local/lib/soloist/soloist /usr/local/bin/soloist
   SHELL
+
+  config.vm.provision "shell", name: "Symlink Phonybox config", inline: "ln -s /vagrant/provision/files/phonybox/ /etc/phonybox/"
   
   config.ssh.username="vagrant"
   config.ssh.private_key_path = dev_dir + "vagrant.key"

@@ -8,9 +8,12 @@
 
   vars:
     phonybox_user: phonybox
+    
     soloist_url: https://soloist-builds.spotifycdn.com/soloist_release_arm64.tar.gz
     soloist_dir: /usr/local/lib/soloist
     soloist_binary: /usr/local/bin/soloist
+
+    phonybox_dir: /usr/local/lib/phonybox
 
   tasks:
     - name: Create user
@@ -19,7 +22,7 @@
         system: true
         create_home: true
         groups: audio
-
+        
     - name: Install PipeWire and PulseAudio compatibility
       ansible.builtin.apt:
         name:
@@ -103,9 +106,11 @@
         dest: /etc/soloist.env
         content: |
           SOLOIST_API_KEY={{ soloist_api_key }}
-        owner: "{{ phonybox_user }}"
+        owner: root
         group: "{{ phonybox_user }}"
-        mode: "0600"
+        mode: "0640"
+      notify:
+        - Restart Soloist
 
     - name: Install Soloist systemd service
       ansible.builtin.template:
@@ -170,7 +175,80 @@
         enabled: true
         state: started
         daemon_reload: true
-  
+
+    - name: Install Phonybox configuration files
+      ansible.builtin.copy:
+        src: phonybox
+        dest: /etc
+        owner: root
+        group: root
+        directory_mode: "0755"
+        mode: "0644"
+      notify:
+        - Restart Phonybox
+
+    - name: Create Phonybox installation directory
+      ansible.builtin.file:
+        path: "{{ phonybox_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install Phonybox
+      ansible.posix.synchronize:
+        src: "{{ playbook_dir }}/../phonybox/firmware/"
+        dest: "{{ phonybox_dir }}/"
+        archive: true
+        perms: false
+        owner: false
+        group: false
+        delete: true
+        rsync_opts:
+          - "--chown=root:root"
+          - "--chmod=D0755,F0644"          
+          - "--filter=merge {{ playbook_dir }}/deploy-filter-rules.txt"
+      notify:
+        - Restart Phonybox
+
+    - name: Make phonybox main executable
+      ansible.builtin.file:
+        path: "{{ phonybox_dir }}/src/main.py"
+        owner: root
+        group: root
+        mode: "0755"
+      notify:
+        - Restart Phonybox
+
+    - name: Create Phonybox symlink
+      ansible.builtin.file:
+        src: "{{ phonybox_dir }}/src/main.py"
+        dest: "/usr/local/bin/phonybox"
+        state: link
+
+    - name: Install Phonybox systemd service
+      ansible.builtin.template:
+        src: phonybox.service
+        dest: /etc/systemd/user/phonybox.service
+        owner: root
+        group: root
+        mode: "0644"
+      notify:
+        - Restart Phonybox
+
+    - name: Enable and start Phonybox
+      ansible.builtin.systemd:
+        name: phonybox.service
+        scope: user
+        enabled: true
+        state: started
+        daemon_reload: true
+      become: true
+      become_user: "{{ phonybox_user }}"
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ phonybox_uid.stdout }}"
+
+
   handlers:
     - name: Restart Soloist
       ansible.builtin.systemd:
@@ -188,3 +266,14 @@
         name: soloist-updater.timer
         state: restarted
         daemon_reload: true
+
+    - name: Restart Phonybox
+      ansible.builtin.systemd:
+        name: phonybox.service
+        scope: user
+        state: restarted
+        daemon_reload: true
+      become: true
+      become_user: "{{ phonybox_user }}"
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ phonybox_uid.stdout }}"
