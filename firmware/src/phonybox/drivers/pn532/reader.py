@@ -9,11 +9,11 @@ class Reader(ABC):
 
 
     @abstractmethod
-    def read_ndef_raw(self) -> bytes:
+    def read_ndef_raw(self, uid: bytes) -> bytes:
         ...
 
 
-    def read_ndef(self) -> ndef.Record:
-        ndef_raw = self.read_ndef_raw()
-        with ndef.message_decoder(ndef_raw) as decoder:
-            return next(decoder)
+    def read_ndef(self, uid: bytes) -> ndef.Record:
+        ndef_raw = self.read_ndef_raw(uid)
+        decoder = ndef.message_decoder(ndef_raw)
+        return next(decoder)

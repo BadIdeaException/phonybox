@@ -70,7 +70,7 @@ class NTAG21xReader(Reader):
         
 
     @override
-    def read_ndef_raw(self) -> bytes:
+    def read_ndef_raw(self, uid: bytes) -> bytes:
         raw = self._read_raw()
         ndef_raw = self._extract_ndef(raw)
 

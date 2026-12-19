@@ -41,18 +41,18 @@ class MifareClassicReader(Reader):
 
 
     def __init__(self, pn532: PN532):
-        self.pn532 = PN532
+        self.pn532 = pn532
 
 
-    def _read_raw(self) -> bytes:
+    def _read_raw(self, uid: bytes) -> bytes:
         def authenticate(sector):
             """
             Authenticate for the sector
             """
             first_block = MifareClassicReader.BLOCKS_PER_SECTOR * sector
             key = MifareClassicReader.MAD_KEY_A if sector == 0 else MifareClassicReader.NDEF_KEY_A
-            if not self.pn532.mifare_classic_authenticate_block(self.uid, first_block, MIFARE_CMD_AUTH_A, key):
-                raise AuthenticationError(sector, self.uid)
+            if not self.pn532.mifare_classic_authenticate_block(uid, first_block, MIFARE_CMD_AUTH_A, key):
+                raise AuthenticationError(sector, uid)
 
         def read_block(block):
             data = self.pn532.mifare_classic_read_block(block)
@@ -78,7 +78,7 @@ class MifareClassicReader(Reader):
 
             blocks.extend(data)
 
-        logger.debug(f"Read card {self.uid.hex()} with contents {blocks[0:32]}...") # only put the first 32 bytes in the output
+        logger.debug(f"Read card {uid.hex()} with contents {blocks[0:32]}...") # only put the first 32 bytes in the output
         return bytes(blocks)
 
 
@@ -115,8 +115,8 @@ class MifareClassicReader(Reader):
 
 
     @override
-    def read_ndef_raw(self):
-        raw = self._read_raw()
+    def read_ndef_raw(self, uid: bytes):
+        raw = self._read_raw(uid)
         ndef_raw = self._extract_ndef(raw)
 
         return ndef_raw

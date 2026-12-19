@@ -110,9 +110,9 @@ class PN532:
         _, atqa, sak = characteristics
 
         if sak == SAK_MIFARE_CLASSIC:
-            ndef = MifareClassicReader(self.pn532).read_ndef() # self.read_card_mifare(uid)
+            ndef = MifareClassicReader(self.pn532).read_ndef(uid) # self.read_card_mifare(uid)
         elif sak == SAK_NTAG2xx:
-            ndef = NTAG21xReader(self.pn532).read_ndef() # self.read_card_ntag21x(uid)
+            ndef = NTAG21xReader(self.pn532).read_ndef(uid) # self.read_card_ntag21x(uid)
         else:
             raise NFCError(f"Unsupported card type for SAK {sak}")
 
