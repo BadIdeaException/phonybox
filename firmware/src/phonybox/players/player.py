@@ -1,3 +1,4 @@
+from __future__ import annotations
 from typing import Self, Protocol
 from abc import ABC, abstractmethod
 from enum import IntEnum
