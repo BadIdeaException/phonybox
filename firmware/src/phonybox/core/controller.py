@@ -13,11 +13,11 @@ class Controller:
     outgoing: asyncio.Queue[Status]
 
     
-    STATUS_SHUFFLE_ON = { "shuffle": 1 }
-    STATUS_SHUFFLE_OFF = { "shuffle": 0 }
-    STATUS_REPEAT_NONE = { "repeat_track": 0, "repeat_playlist": 0 }
-    STATUS_REPEAT_PLAYLIST = { "repeat_track": 0, "repeat_playlist": 1 }
-    STATUS_REPEAT_TRACK = { "repeat_track": 1, "repeat_playlist": 0 }
+    STATUS_SHUFFLE_ON = { "led_shuffle": 1 }
+    STATUS_SHUFFLE_OFF = { "led_shuffle": 0 }
+    STATUS_REPEAT_NONE = { "led_repeat_track": 0, "led_repeat_playlist": 0 }
+    STATUS_REPEAT_PLAYLIST = { "led_repeat_track": 0, "led_repeat_playlist": 1 }
+    STATUS_REPEAT_TRACK = { "led_repeat_track": 1, "led_repeat_playlist": 0 }
 
     
     ERROR_UNKNOWN = { "n": 5, **ERROR_DEFAULTS }

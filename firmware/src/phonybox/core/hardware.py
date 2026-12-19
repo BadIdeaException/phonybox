@@ -46,11 +46,11 @@ class Hardware:
 
 
     async def run(self, polling_timeout: int = 1) -> None:
-        async def watch_button(name: str, button: Button):
+        async def watch_button(event_name: str, button: Button):
             while True:
                 await asyncio.to_thread(button.wait_for_press, timeout=polling_timeout)
                 if button.is_pressed:
-                    self.outgoing.put_nowait(ControlEvent(name))
+                    self.outgoing.put_nowait(ControlEvent(event_name))
 
         async def watch_nfc():
             while True:
@@ -82,7 +82,8 @@ class Hardware:
         async with asyncio.TaskGroup() as tg:
             for name, control in self.controls.items():
                 if isinstance(control, Button):
-                    tg.create_task(watch_button(name, control))
+                    event_name = name[4:] # strip btn_ prefix
+                    tg.create_task(watch_button(event_name, control))
 
             tg.create_task(watch_nfc())
             tg.create_task(watch_incoming())

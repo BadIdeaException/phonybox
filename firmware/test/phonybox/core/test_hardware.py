@@ -12,9 +12,9 @@ from unittest.mock import ANY
 
 
 CONTROL_DEFINITION = [
-        ("button_control", "button", 10),
-        ("led1_control", "led", 11),
-        ("led2_control", "led", 12),
+        ("btn_control", "button", 10),
+        ("led_control1", "led", 11),
+        ("led_control2", "led", 12),
         ("pn532_irq", "irq", 13)
     ]
 
@@ -48,8 +48,8 @@ class TestHardware:
             Hardware([("error_control", "unknown_kind", 5)], outgoing=asyncio.Queue(), incoming=asyncio.Queue())
 
     
-    @pytest.mark.parametrize("control_name", ("button_control",))
-    async def test_emits_events_on_control(self, hw, control_name):
+    @pytest.mark.parametrize(("control_name", "event_name"), (("btn_control", "control"),))
+    async def test_emits_events_on_control(self, hw, control_name, event_name):
         with hw:
             run_task = asyncio.create_task(hw.run(polling_timeout=0.1))
             control = hw.controls[control_name]
@@ -63,7 +63,7 @@ class TestHardware:
             try:
                 event = await asyncio.wait_for(hw.outgoing.get(), timeout=0.1)
                 assert event.type == "control"
-                assert event.payload == control_name
+                assert event.payload == event_name
             finally:
                 release()
                 run_task.cancel()
@@ -121,11 +121,11 @@ class TestHardware:
 
 
     @pytest.mark.parametrize("status", [ 
-        pytest.param({ "led1_control": 1 }, id="simple on"),
-        pytest.param({ "led1_control": 0 }, id="simple off"),
-        pytest.param({ "led1_control": 0, "led2_control": 0 }, id="complex both off"),
-        pytest.param({ "led1_control": 1, "led2_control": 1 }, id="complex both on"),
-        pytest.param({ "led1_control": 0, "led2_control": 1 }, id="complex mixed")
+        pytest.param({ "led_control1": 1 }, id="simple on"),
+        pytest.param({ "led_control1": 0 }, id="simple off"),
+        pytest.param({ "led_control1": 0, "led_control2": 0 }, id="complex both off"),
+        pytest.param({ "led_control1": 1, "led_control2": 1 }, id="complex both on"),
+        pytest.param({ "led_control1": 0, "led_control2": 1 }, id="complex mixed")
     ])
     async def test_receives_status(self, hw, status):
         with hw:
@@ -149,8 +149,8 @@ class TestHardware:
             both_blinked.wait()
 
         with hw:
-            led1 = hw.controls["led1_control"]
-            led2 = hw.controls["led2_control"]
+            led1 = hw.controls["led_control1"]
+            led2 = hw.controls["led_control2"]
             blink1 = mocker.patch.object(led1, "blink", side_effect=wait_until_both_blinked)
             blink2 = mocker.patch.object(led2, "blink", side_effect=wait_until_both_blinked)
             led1.on()

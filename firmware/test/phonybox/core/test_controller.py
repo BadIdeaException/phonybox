@@ -62,7 +62,7 @@ class TestController:
 
             event = controller.outgoing.get_nowait()
             assert event.type == "status"
-            assert event.payload == { "shuffle": int(new_shuffle) }
+            assert event.payload == { "led_shuffle": int(new_shuffle) }
         finally:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
