@@ -8,6 +8,8 @@ from collections.abc import Iterable
 from pathlib import Path
 import yaml
 import contextlib
+from gpiozero import Device
+from gpiozero.pins.lgpio import LGPIOFactory
 
 
 CONTROL_DEFINITION_PATHS: Iterable[Path] = [ Path(s) for s in (
@@ -41,4 +43,6 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
+    # Use lgpio as the gpiozero backend
+    Device.pin_factory = LGPIOFactory()    
     asyncio.run(main())
