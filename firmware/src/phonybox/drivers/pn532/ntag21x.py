@@ -19,7 +19,7 @@ class NTAG21xReader(Reader):
 
 
     def __init__(self, pn532: PN532):
-        self.pn532 = PN532
+        self.pn532 = pn532
 
 
     def _read_raw(self):
