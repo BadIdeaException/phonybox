@@ -45,7 +45,18 @@ class NTAG21xReader(Reader):
             raise NFCError(f"Unknown NTAG type 0x{cc[2]:02x}")
         logger.debug(f"Identified NTAG21xReader specifically as {NTAG21xReader.TagType(cc[2]).name}")
 
-        for page in range(max_ndef_size // 4):
+        # Determine length of NDEF
+        data.extend(self.pn532.ntag2xx_read_block(0x04))
+        if data[-3] != 0xFF:
+            total_length = data[-3] + 1 # adjust for one-byte length
+        else:
+            total_length = int.from_bytes(data[-2:], "big") + 2 # adjust for two-byte length
+        total_length += 1 # terminator
+
+        if total_length > max_ndef_size:
+            raise NFCError(f"Determined NDEF length of {total_length} bytes exceeds maximum available size of {max_ndef_size}")
+        
+        for page in range(1, (total_length + 3) // 4): # +3: round up (integer division rounds down, so we might miss a page)
             data.extend(self.pn532.ntag2xx_read_block(0x04 + page))
 
         return bytes(data)
@@ -75,34 +86,3 @@ class NTAG21xReader(Reader):
         ndef_raw = self._extract_ndef(raw)
 
         return ndef_raw
-
-
-# class NTAG21xReader(Card):
-#     PAGE_SIZE = 4
-#     class TagType(IntEnum):
-#         NTAG_213 = 0x12
-#         NTAG_215 = 0x3E
-#         NTAG_216 = 0x6D
-
-
-#     def __init__(self, uid: bytes, data: bytes):
-#         self.uid = uid.hex()
-        
-#         raw = data[NTAG21xReader.PAGE_SIZE * 0x04:] # 0x04 is the first data page
-#         if raw[0] != 0x03:
-#                 raise RuntimeError(f"NDEF message TLV was not 0x03: {raw[0]}")
-            
-#         ndef_length = raw[1]
-#         start = 0x02
-#         if ndef_length == 0xFF:
-#             ndef_length = int.from_bytes(raw[2:4], "big")
-#             start = start + 2
-
-#         if raw[start + ndef_length] != 0xFE:
-#             raise RuntimeError(f"Malformed NDEF message")
-        
-#         ndef_raw = bytes(raw[start:start + ndef_length])
-
-#         self.ndef = list(ndef.message_decoder(ndef_raw))
-
-
