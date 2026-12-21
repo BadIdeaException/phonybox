@@ -1,9 +1,11 @@
-from adafruit_pn532.adafruit_pn532 import MIFARE_CMD_AUTH_A, PN532
+from adafruit_pn532.adafruit_pn532 import MIFARE_CMD_AUTH_A, PN532, BusyError
 from .reader import Reader
 from .errors import NFCError
 import logging
 from typing import override
 from crccheck.crc import Crc8MifareMad
+import time
+import contextlib
 
 
 logger = logging.getLogger(__name__)
@@ -41,8 +43,10 @@ class MifareClassicReader(Reader):
     NDEF_AID = bytes.fromhex("03 e1")
 
 
-    def __init__(self, pn532: PN532):
+    def __init__(self, pn532: PN532, retries: int = 3, retry_delay: float = 0.1):
         self.pn532 = pn532
+        self.retries = retries
+        self.retry_delay = retry_delay
 
 
     def _read_raw(self, uid: bytes) -> bytes:
@@ -52,17 +56,27 @@ class MifareClassicReader(Reader):
             """
             first_block = MifareClassicReader.BLOCKS_PER_SECTOR * sector
             key = MifareClassicReader.MAD_KEY_A if sector == 0 else MifareClassicReader.NDEF_KEY_A
-            if not self.pn532.mifare_classic_authenticate_block(uid, first_block, MIFARE_CMD_AUTH_A, key):
-                raise AuthenticationError(sector, uid)
+            for i in range(self.retries):
+                with contextlib.suppress(BusyError):
+                    if self.pn532.mifare_classic_authenticate_block(uid, first_block, MIFARE_CMD_AUTH_A, key):
+                        return
+                if i < self.retries - 1:
+                    time.sleep(self.retry_delay * (2 ** i))
 
-        def read_block(block):
-            data = self.pn532.mifare_classic_read_block(block)
-            if data is None:
-                raise NFCError(f"Failed to read block {block}")
-            if len(data) != MifareClassicReader.BLOCK_SIZE:
-                raise NFCError(f"Unexpected block length: {len(data)}")
+            raise AuthenticationError(sector, uid)
 
-            return bytes(data)
+        def read_block(block) -> bytes:
+            data = None
+            for i in range(self.retries):
+                with contextlib.suppress(BusyError):
+                    data = self.pn532.mifare_classic_read_block(block)
+                    if data is not None and len(data) == MifareClassicReader.BLOCK_SIZE:
+                        return bytes(data)
+
+                if i < self.retries - 1:
+                    time.sleep(self.retry_delay * (2 ** i))
+
+            raise NFCError(f"Failed to read block {block}")
 
 
         # Read MAD 
