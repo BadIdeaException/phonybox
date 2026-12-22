@@ -254,6 +254,18 @@ doc = ["pkginfo", "sphinx", "sphinx-rtd-theme"]
 test = ["pytest", "pytest-cov"]
 
 [[package]]
+name = "crccheck"
+version = "1.3.1"
+description = "Calculation library for CRCs and checksums"
+optional = false
+python-versions = "*"
+groups = ["main"]
+files = [
+    {file = "crccheck-1.3.1-py3-none-any.whl", hash = "sha256:1680c9a7bb1ca4bec45fa19b8ca64319f10d2ce4eb8b0d25d51cb99a20ca0108"},
+    {file = "crccheck-1.3.1.tar.gz", hash = "sha256:1544c0110bf0a697d875d4f29dc40d7079f9d4d402a9317383f55f90ca72563a"},
+]
+
+[[package]]
 name = "dill"
 version = "0.4.1"
 description = "serialize all of Python"
@@ -1134,4 +1146,4 @@ files = [
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.13"
-content-hash = "3148fb8f05e98850fc7f66e66654027f4b8000e1be87ffe74e3aff62e3a1320d"
+content-hash = "39a26708738d009fdb6c4e3e81823d0ed9571785691be7df5f925f475372152c"
