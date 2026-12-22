@@ -21,15 +21,15 @@ btn_repeat:
 
 # LEDs
 led_shuffle: 
-  pin: 16
+  pin: 21
   kind: led
 
 led_repeat_track: 
-  pin: 20
+  pin: 16
   kind: led
 
 led_repeat_playlist: 
-  pin: 21
+  pin: 20
   kind: led
 
 # NFC reader
