@@ -10,6 +10,7 @@ import yaml
 import contextlib
 from gpiozero import Device
 from gpiozero.pins.lgpio import LGPIOFactory
+import logging
 from phonybox.players.spotify import Spotify
 
 
@@ -42,9 +43,12 @@ async def main() -> None:
     async with asyncio.TaskGroup() as tg:
         tg.create_task(hw.run())
         tg.create_task(controller.run())
+        logging.getLogger("phonybox").info("Phonybox running")
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.getLogger("phonybox").setLevel(logging.DEBUG)    
     # Use lgpio as the gpiozero backend
     Device.pin_factory = LGPIOFactory()    
     asyncio.run(main())
