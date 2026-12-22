@@ -1,6 +1,7 @@
 from adafruit_pn532.adafruit_pn532 import MIFARE_CMD_AUTH_A, PN532, BusyError
 from .reader import Reader
-from .errors import NFCError
+from .errors import NFCError, NDEFIncomplete
+from .ndef import NDEF
 import logging
 from typing import override
 from crccheck.crc import Crc8MifareMad
@@ -44,12 +45,12 @@ class MifareClassicReader(Reader):
 
 
     def __init__(self, pn532: PN532, retries: int = 3, retry_delay: float = 0.1):
+        super().__init__(retries=retries, retry_delay=retry_delay)
         self.pn532 = pn532
-        self.retries = retries
-        self.retry_delay = retry_delay
 
 
-    def _read_raw(self, uid: bytes) -> bytes:
+    @override
+    def read_ndef_raw(self, uid):
         def authenticate(sector):
             """
             Authenticate for the sector
@@ -95,43 +96,22 @@ class MifareClassicReader(Reader):
         ndef_sectors = tuple(sector for sector, aid in enumerate(aids, start=1) if aid == MifareClassicReader.NDEF_AID)
 
         # Read raw contents of the NDEF sectors
-        raw = bytearray()
-        for sector in ndef_sectors:
-            authenticate(sector)
-            for block in range(MifareClassicReader.BLOCKS_PER_SECTOR -1):
-                raw.extend(read_block(MifareClassicReader.BLOCKS_PER_SECTOR * sector + block))
-
-        return bytes(raw)
-
-
-    def _extract_ndef(self, data: bytes) -> bytes:
-        if len(data) == 0:
+        if len(ndef_sectors) == 0:
             raise NFCError("Card contained no NDEF sectors")        
 
-        if data[0] != 0x03:
-            raise NFCError(f"Malformed NDEF message: found TLV to be {data[0]} instead of 0x03")
-    
-        if len(data) < 2:
-            raise NFCError(f"Malformed NDEF message: could not determine NDEF length")
-        ndef_length = data[1]
-        start = 0x02
-        if ndef_length == 0xFF:
-            if len(data) < 4: 
-                raise NFCError(f"Malformed NDEF message: could not determine NDEF length")
-            ndef_length = int.from_bytes(data[2:4], "big")
-            start += 2
-
-        if start + ndef_length > len(data) - 1: # -1: there needs to be room for the terminator
-            raise NFCError(f"NDEF payload of {ndef_length} bytes exceeds available data ({len(data) - start} bytes after TLV header)")
-        if data[start + ndef_length] != 0xFE:
-            raise NFCError(f"Malformed NDEF message: found terminator to be {data[start + ndef_length]} instead of 0xFE")
-
-        return bytes(data[start:start + ndef_length])
+        ndef_raw = NDEF()
+        for sector in ndef_sectors:
+            authenticate(sector)
+            for block in range(MifareClassicReader.BLOCKS_PER_SECTOR - 1):
+                ndef_raw.append(read_block(MifareClassicReader.BLOCKS_PER_SECTOR * sector + block))
+                if ndef_raw.complete:
+                    break
+            
+            if ndef_raw.complete:
+                break
 
 
-    @override
-    def read_ndef_raw(self, uid: bytes):
-        raw = self._read_raw(uid)
-        ndef_raw = self._extract_ndef(raw)
-
-        return ndef_raw
+        try:
+            return ndef_raw.payload()
+        except NDEFIncomplete as e:
+            raise NFCError(str(e)) from e
