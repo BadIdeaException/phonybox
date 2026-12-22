@@ -8,6 +8,10 @@ from collections.abc import Callable, Iterable
 from phonybox.drivers.pn532 import Card, PN532, NFCError
 from .message import Event, ControlEvent, NFCEvent, ErrorEvent, Status
 from typing import Literal
+import logging
+
+
+logger = logging.getLogger(__name__)
 
 
 type ControlDefinition = tuple[str, Literal["button", "led", "irq"], int]
@@ -55,10 +59,14 @@ class Hardware:
         async def watch_nfc():
             while True:
                 try:
-                    uid = await asyncio.to_thread(self.pn532.wait_for_card, timeout=polling_timeout)
+                    uid = await asyncio.to_thread(self.pn532.wait_for_card, timeout=polling_timeout)                    
                     if uid is not None:                    
-                        card = await asyncio.to_thread(self.pn532.read_card, uid)                        
-                        self.outgoing.put_nowait(NFCEvent(card.ndef))
+                        card = await asyncio.to_thread(self.pn532.read_card, uid)
+                        if hasattr(card.ndef, "uri"):
+                            logger.debug(f"Card read with URI {card.ndef.uri}")
+                            self.outgoing.put_nowait(NFCEvent(card.ndef.uri))                            
+                        else:                            
+                            logger.debug(f"Unknown card type presented: {str(card.ndef)}")
                 except NFCError as e:
                     self.outgoing.put_nowait(ErrorEvent(e))
 
