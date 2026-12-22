@@ -3,6 +3,10 @@ from .player import Player
 from websockets.asyncio.client import ClientConnection, connect
 import json
 import re
+import logging
+
+
+logger = logging.getLogger(__name__)
 
 
 class ProtocolError(RuntimeError):
@@ -39,13 +43,23 @@ class Spotify(Player):
         }
 
         await self._websocket.send(json.dumps(payload))
-        answer: dict = json.loads(await self._websocket.recv())
-        if answer["type"] == "error":
-            raise ProtocolError(answer["message"])
-        elif not command.startswith("get") and answer["command"] != command:
-            raise ProtocolError(f"Command mismatch: Spotify Soloist acknowledged receipt of {answer["command"]}, but we sent {command}")
+        while True:
+            answer: dict = json.loads(await self._websocket.recv())
+            match answer["type"]:
+                case "error":
+                    raise ProtocolError(answer["message"])
+                    
+                case "command_result" if answer["command"] != command:
+                    raise ProtocolError(f"Command mismatch: Spotify Soloist acknowledged receipt of {answer['command']}, but we sent {command}")
 
-        return answer
+                case "command_result" if not command.startswith("get"):
+                    return answer
+
+                case "playback_state" if command == "get_state":
+                    return answer
+
+                case _: 
+                    logger.debug(f"Ignored websocket event {answer}")
 
 
     @override 
