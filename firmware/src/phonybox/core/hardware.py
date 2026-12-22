@@ -53,8 +53,12 @@ class Hardware:
         async def watch_button(event_name: str, button: Button):
             while True:
                 await asyncio.to_thread(button.wait_for_press, timeout=polling_timeout)
-                if button.is_pressed:
-                    self.outgoing.put_nowait(ControlEvent(event_name))
+                if not button.is_pressed:
+                    continue
+
+                await asyncio.to_thread(button.wait_for_release)
+                logger.debug(f"Button press for {event_name} detected")
+                self.outgoing.put_nowait(ControlEvent(event_name))
 
         async def watch_nfc():
             while True:
