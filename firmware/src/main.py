@@ -10,6 +10,7 @@ import yaml
 import contextlib
 from gpiozero import Device
 from gpiozero.pins.lgpio import LGPIOFactory
+from phonybox.players.spotify import Spotify
 
 
 CONTROL_DEFINITION_PATHS: Iterable[Path] = [ Path(s) for s in (
@@ -37,6 +38,7 @@ async def main() -> None:
 
     hw = Hardware(controls, incoming = controller_to_hardware, outgoing = hardware_to_controller)
     controller = Controller(incoming = hardware_to_controller, outgoing = controller_to_hardware)
+    controller.factories = [ Spotify ]
     async with asyncio.TaskGroup() as tg:
         tg.create_task(hw.run())
         tg.create_task(controller.run())
